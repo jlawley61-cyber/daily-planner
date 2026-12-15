@@ -1,6 +1,23 @@
 
 const s = require('./_shared.cjs');
 
+function validDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const timestamp = Date.parse(
+    value + 'T00:00:00Z'
+  );
+
+  return Number.isFinite(timestamp) &&
+    new Date(timestamp).toISOString().slice(0, 10) === value;
+}
+
+function validTime(value) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
 exports.handler = async (event) => {
   try {
     if (event.httpMethod !== 'POST') {
@@ -9,14 +26,19 @@ exports.handler = async (event) => {
       }, { Allow: 'POST' });
     }
 
-    const origin = event.headers.origin;
-    const host = event.headers.host;
+    const origin = event.headers?.origin;
+    const host = event.headers?.host;
 
-    if (
-      !origin ||
-      new URL(origin).host !== host ||
-      new URL(origin).protocol !== 'https:'
-    ) {
+    const isLocalDevelopment =
+      process.env.NETLIFY_DEV === 'true' &&
+      origin === 'http://localhost:8888' &&
+      host === 'localhost:8888';
+
+    const isSecureOrigin =
+      Boolean(host) &&
+      origin === 'https://' + host;
+
+    if (!isLocalDevelopment && !isSecureOrigin) {
       return s.json(403, {
         error: 'Request origin not authorized.'
       });
@@ -30,21 +52,65 @@ exports.handler = async (event) => {
       });
     }
 
-    const data = JSON.parse(event.body || '{}');
+    let data;
 
-    const title = String(data.title || '').trim();
-    const date = String(data.date || '');
-    const start = String(data.start || '');
-    const end = String(data.end || '');
-    const location = String(data.location || '');
-    const details = String(data.details || '');
-    const category = data.category === 'business' ? 'business' : 'personal';
+    try {
+      data = JSON.parse(event.body || '{}');
+    } catch {
+      return s.json(400, {
+        error: 'Invalid appointment data.'
+      });
+    }
+
+    if (!data ||
+        typeof data !== 'object' ||
+        Array.isArray(data)) {
+      return s.json(400, {
+        error: 'Invalid appointment data.'
+      });
+    }
+
+    const title =
+      typeof data.title === 'string'
+        ? data.title.trim()
+        : '';
+
+    const date =
+      typeof data.date === 'string'
+        ? data.date
+        : '';
+
+    const start =
+      typeof data.start === 'string'
+        ? data.start
+        : '';
+
+    const end =
+      typeof data.end === 'string'
+        ? data.end
+        : '';
+
+    const location =
+      typeof data.location === 'string'
+        ? data.location
+        : '';
+
+    const details =
+      typeof data.details === 'string'
+        ? data.details
+        : '';
+
+    const category =
+      data.category === 'business'
+        ? 'business'
+        : 'personal';
 
     if (
       !title ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      !/^\d{2}:\d{2}$/.test(start) ||
-      !/^\d{2}:\d{2}$/.test(end) ||
+      title.length > 150 ||
+      !validDate(date) ||
+      !validTime(start) ||
+      !validTime(end) ||
       end <= start
     ) {
       return s.json(400, {
@@ -58,13 +124,18 @@ exports.handler = async (event) => {
       summary: title,
       location,
       description: details,
+
       extendedProperties: {
-        private: { plannerCategory: category }
+        private: {
+          plannerCategory: category
+        }
       },
+
       start: {
         dateTime: date + 'T' + start + ':00',
         timeZone: timezone
       },
+
       end: {
         dateTime: date + 'T' + end + ':00',
         timeZone: timezone
@@ -83,19 +154,18 @@ exports.handler = async (event) => {
       }
     );
 
-    const result = await response.json();
-
     if (!response.ok) {
       console.error(
         'Google Calendar creation failed:',
-        response.status,
-        result.error?.message
+        response.status
       );
 
       return s.json(502, {
         error: 'Google Calendar could not save the appointment.'
       });
     }
+
+    const result = await response.json();
 
     return s.json(201, {
       success: true,
@@ -104,7 +174,7 @@ exports.handler = async (event) => {
     });
 
   } catch (err) {
-    console.error('Calendar creation error:', err.message);
+    console.error('Calendar creation failed');
 
     return s.json(500, {
       error: 'Unable to create appointment.'

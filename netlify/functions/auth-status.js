@@ -3,6 +3,7 @@ const { handler } = require('./auth-status.cjs');
 
 exports.default = async (request, context) => {
   const event = {
+    httpMethod: request.method,
     headers: Object.fromEntries(request.headers)
   };
 

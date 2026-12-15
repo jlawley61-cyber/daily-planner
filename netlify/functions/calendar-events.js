@@ -5,6 +5,7 @@ exports.default = async (request, context) => {
   const url = new URL(request.url);
 
   const event = {
+    httpMethod: request.method,
     headers: Object.fromEntries(request.headers),
     queryStringParameters: Object.fromEntries(url.searchParams)
   };
@@ -16,4 +17,3 @@ exports.default = async (request, context) => {
     headers: result.headers || {}
   });
 };
-

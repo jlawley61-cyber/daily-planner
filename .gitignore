@@ -1,0 +1,24 @@
+# Local Netlify folder
+.netlify
+
+.env
+
+# Private configuration
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Local backup and repair files
+/index (1).html
+/index-backup.html
+/index-before-repair.html
+/daily-planner-repaired.html
+/calendar-events.cjs
+
+# Personal planner backups
+daily-planner-backup-*.json
+
+# Temporary interface update
+/daily-planner-updated.html
