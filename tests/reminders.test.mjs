@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const source=html.split('<script>')[1].split('</script>')[0];
+new vm.Script(source);
+const functions=source.slice(source.indexOf('function validPlannerDate'),source.indexOf('function taskRow'))
+  +source.slice(source.indexOf('function validateBackup'),source.indexOf("$('importButton').onclick"));
+const context=vm.createContext();
+vm.runInContext(functions,context);
+const {validateBackup,reminderState,reminderStart,remindersOn}=context;
+const base={id:'t',title:'Send report',date:'2026-12-20',category:'business',details:'retain this',priority:'high',done:false};
+const note={'2026-12-19':'Existing daily note'};
+const appointment={id:'a',title:'Meeting',date:'2026-12-19',category:'personal',start:'09:00',end:'10:00',location:'Office',details:''};
+test('2.1 backups retain existing notes, appointments and task details',()=>{
+ const result=validateBackup({events:[appointment],tasks:[base],notes:note});
+ const parsed=JSON.parse(JSON.stringify(result));
+ assert.deepEqual(parsed.events,[appointment]);
+ assert.deepEqual(parsed.notes,note);
+ assert.deepEqual(parsed.tasks,[{...base,startDate:base.date}]);
+ assert.equal(reminderStart(base),base.date);
+});
+test('multi-day reminders span both endpoints and become overdue after the last day',()=>{
+ const task={...base,startDate:'2026-12-18'};
+ assert.deepEqual(['17','18','19','20','21'].map(d=>reminderState(task,'2026-12-'+d)),['upcoming','active','active','due','overdue']);
+ assert.equal(reminderState({...task,done:true},'2026-12-21'),'completed');
+ assert.equal(remindersOn([task],'2026-12-18','all').length,1);
+ assert.equal(remindersOn([task],'2026-12-20','business').length,1);
+ assert.equal(remindersOn([task],'2026-12-21','all').length,0);
+ assert.equal(remindersOn([task],'2026-12-19','personal').length,0);
+});
+test('2.2 backup preserves date ranges and rejects a reversed or invalid range',()=>{
+ const task={...base,startDate:'2026-12-18'};
+ const saved=validateBackup({events:[appointment],tasks:[task],notes:note,version:2});
+ assert.equal(saved.tasks[0].startDate,task.startDate);
+ for(const startDate of ['2026-12-21','2026-02-30',''])assert.throws(()=>validateBackup({events:[],tasks:[{...base,startDate}],notes:{}}),/Invalid planner backup/);
+});
