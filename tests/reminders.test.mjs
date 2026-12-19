@@ -36,3 +36,10 @@ test('2.2 backup preserves date ranges and rejects a reversed or invalid range',
  assert.equal(saved.tasks[0].startDate,task.startDate);
  for(const startDate of ['2026-12-21','2026-02-30',''])assert.throws(()=>validateBackup({events:[],tasks:[{...base,startDate}],notes:{}}),/Invalid planner backup/);
 });
+
+test('saved-note picker lists the newest nonblank note dates, independent of today',()=>{
+ const index=source.slice(source.indexOf('function savedNoteDays'),source.indexOf('function showSavedNoteDays'));
+ vm.runInContext(index,context);
+ const result=context.savedNoteDays({'2026-12-01':'First','2026-12-18':'Windows test','2026-12-19':'   ','2026-02-30':'Invalid'});
+ assert.deepEqual(Array.from(result),['2026-12-18','2026-12-01']);
+});
