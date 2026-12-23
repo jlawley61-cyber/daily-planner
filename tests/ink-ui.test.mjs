@@ -10,8 +10,8 @@ function ui(shared){
   if(!el.has(id))el.set(id,{value:id==='width'?'4':id==='color'?'#17243a':'',checked:false,disabled:false,textContent:'',events:{},addEventListener(name,fn){this.events[name]=fn;},setAttribute(){},replaceChildren(){},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){},stroke(){}};},getBoundingClientRect(){return {left:0,top:0,width:800,height:1120};},setPointerCapture(){}});
   return el.get(id);
  }
- const window={addEventListener(name,fn){events[name]=fn;}};
- const sandbox={document:{getElementById:node},window,requestAnimationFrame(fn){setImmediate(fn);return 1;},fetch:async(url,opts={})=>{
+ const classes=new Set();const window={scrollY:100,scrollTo(){},addEventListener(name,fn){events[name]=fn;}};
+ const sandbox={document:{getElementById:node,body:{classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}}},window,requestAnimationFrame(fn){setImmediate(fn);return 1;},fetch:async(url,opts={})=>{
   const d=new URL(url,'https://test').searchParams.get('date');
   if(!d)return {ok:true,json:async()=>({dates:[...shared.keys()]})};
   const row=shared.get(d);
@@ -23,7 +23,7 @@ function ui(shared){
  },Option:function(text,value){this.value=value;},confirm:()=>true,console};
  vm.createContext(sandbox);vm.runInContext(js,sandbox);
  const pointer=(event,x,y,type='touch')=>node('paper').events[event]({pointerId:7,button:0,pointerType:type,clientX:x,clientY:y,preventDefault(){}});
- return {node,pointer};
+ return {node,pointer,classes};
 }
 test('touch stylus fallback draws, undo/redo, eraser and desktop reload preserve ink',async()=>{
  const shared=new Map(),ipad=ui(shared);await wait();await wait();assert.equal(ipad.node('save').disabled,true);
@@ -39,4 +39,14 @@ test('pen-only option blocks touch but accepts a reported pen',async()=>{
  const shared=new Map(),ipad=ui(shared);await wait();await wait();ipad.node('penOnly').checked=true;
  ipad.pointer('pointerdown',40,40);ipad.pointer('pointerup',40,40);assert.equal(ipad.node('save').disabled,true);
  ipad.pointer('pointerdown',40,40,'pen');ipad.pointer('pointerup',40,40,'pen');await ipad.node('save').onclick();assert.equal([...shared.values()][0].data.strokes.length,1);
+});
+
+test('steady writing mode locks layout and suppresses native touch scroll',async()=>{
+ const shared=new Map(),ipad=ui(shared);await wait();await wait();
+ ipad.node('focusPad').onclick();assert(ipad.classes.has('writing-mode'));assert.equal(ipad.node('focusPad').textContent,'Exit writing mode');
+ let blocked=0;for(const ev of ['touchstart','touchmove','touchend','gesturestart','gesturechange'])ipad.node('paper').events[ev]({cancelable:true,preventDefault(){blocked++;}});assert.equal(blocked,5);
+ ipad.pointer('pointerdown',40,40);ipad.node('paper').getBoundingClientRect=()=>({left:0,top:200,width:800,height:1120});
+ ipad.pointer('pointermove',100,100);ipad.pointer('pointerup',100,100);await ipad.node('save').onclick();
+ assert.deepEqual([...shared.values()][0].data.strokes[0].points,[50,50,125,125]);
+ ipad.node('focusPad').onclick();assert(!ipad.classes.has('writing-mode'));
 });

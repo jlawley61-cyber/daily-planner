@@ -1,12 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('paper'),ctx=canvas.getContext('2d');
 const empty=()=>({text:'',strokes:[]}),clone=v=>JSON.parse(JSON.stringify(v));
-let data=empty(),date='',version=null,loaded=false,busy=false,dirty=false,mode='pen',active=null,history=[],future=[],frame=0;
+let data=empty(),date='',version=null,loaded=false,busy=false,dirty=false,mode='pen',active=null,history=[],future=[],frame=0,focusMode=false,priorScroll=0;
 function localDay(){let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
 function status(s){$('status').textContent=s;}
 function update(){
  $('save').disabled=!loaded||busy||!dirty||!!active;$('undo').disabled=!loaded||busy||!history.length||!!active;$('redo').disabled=!loaded||busy||!future.length||!!active;
- $('date').disabled=busy||!!active;$('saved').disabled=busy||!!active;$('refresh').disabled=busy||!!active;$('download').disabled=busy||(!loaded&&!dirty);$('clear').disabled=!loaded||busy||!data.strokes.length||!!active;
+ $('focusPad').disabled=busy||!!active;$('date').disabled=busy||!!active;$('saved').disabled=busy||!!active;$('refresh').disabled=busy||!!active;$('download').disabled=busy||(!loaded&&!dirty);$('clear').disabled=!loaded||busy||!data.strokes.length||!!active;
  $('transcript').disabled=!loaded||busy;$('dirty').textContent=dirty?'Unsaved changes':'';
 }
 function draw(){
@@ -20,7 +20,7 @@ function draw(){
 function redraw(){if(!frame)frame=requestAnimationFrame(draw);}
 function changed(){dirty=true;redraw();update();}
 function checkpoint(){history.push(clone(data.strokes));if(history.length>40)history.shift();future=[];}
-function point(e){const r=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1000,Math.round((e.clientX-r.left)*1000/r.width))),Math.max(0,Math.min(1400,Math.round((e.clientY-r.top)*1400/r.height)))];}
+function point(e){const r=active?.rect||canvas.getBoundingClientRect();return [Math.max(0,Math.min(1000,Math.round((e.clientX-r.left)*1000/r.width))),Math.max(0,Math.min(1400,Math.round((e.clientY-r.top)*1400/r.height)))];}
 function nearSegment(px,py,ax,ay,bx,by,r){
  const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l)):0;return Math.hypot(px-ax-t*dx,py-ay-t*dy)<=r;
 }
@@ -31,7 +31,7 @@ function totalPoints(){return data.strokes.reduce((n,s)=>n+s.points.length/2,0);
 canvas.addEventListener('pointerdown',e=>{
  if(!loaded||busy||active||e.button!==0||($('penOnly').checked&&e.pointerType==='touch'))return;e.preventDefault();
  if(mode==='pen'&&(data.strokes.length>=500||totalPoints()>=18000)){status('This page is full. Save the note or download a backup.');return;}
- checkpoint();const p=point(e);active={id:e.pointerId,mode,last:p,count:totalPoints()};
+ checkpoint();const p=point(e);active={id:e.pointerId,mode,last:p,count:totalPoints(),rect:canvas.getBoundingClientRect()};
  try{canvas.setPointerCapture(e.pointerId)}catch{}
  if(mode==='pen'){const s={color:$('color').value,width:Number($('width').value),points:p};data.strokes.push(s);active.stroke=s;active.count++;}
  else eraseAt(...p);changed();
@@ -48,6 +48,18 @@ canvas.addEventListener('pointermove',e=>{
 function end(e){if(active&&active.id===e.pointerId){active=null;update();}}
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,end);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
+// Older iPad/Safari touch scrolling may occur despite pointer events. Suppress
+// native pan/zoom inside this one drawing surface, leaving the rest scrollable.
+for(const type of ['touchstart','touchmove','touchend','touchcancel','gesturestart','gesturechange','gestureend']){
+ canvas.addEventListener(type,e=>{if(e.cancelable)e.preventDefault();},{passive:false});
+}
+$('focusPad').onclick=()=>{
+ if(active||busy)return;
+ focusMode=!focusMode;
+ if(focusMode){priorScroll=window.scrollY;document.body.classList.add('writing-mode');$('focusPad').textContent='Exit writing mode';}
+ else{document.body.classList.remove('writing-mode');$('focusPad').textContent='Open steady writing mode';window.scrollTo(0,priorScroll);}
+ redraw();update();
+};
 function setMode(m){mode=m;$('pen').setAttribute('aria-pressed',String(m==='pen'));$('erase').setAttribute('aria-pressed',String(m==='erase'));}
 $('pen').onclick=()=>setMode('pen');$('erase').onclick=()=>setMode('erase');
 $('undo').onclick=()=>{if(!history.length)return;future.push(clone(data.strokes));data.strokes=history.pop();changed();};
