@@ -1,13 +1,13 @@
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('paper'),ctx=canvas.getContext('2d');
 const empty=()=>({text:'',strokes:[]}),clone=v=>JSON.parse(JSON.stringify(v));
-let data=empty(),date='',version=null,loaded=false,busy=false,dirty=false,mode='pen',active=null,history=[],future=[],frame=0,focusMode=false,priorScroll=0;
+let data=empty(),date='',version=null,loaded=false,busy=false,dirty=false,mode='pen',active=null,history=[],future=[],frame=0,focusMode=false,fitPage=false,priorScroll=0;
 function localDay(){let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
-function status(s){$('status').textContent=s;}
+function status(s){$('status').textContent=s;$('focusStatus').textContent=s;$('focusStatus').title=s;}
 function update(){
  $('save').disabled=!loaded||busy||!dirty||!!active;$('undo').disabled=!loaded||busy||!history.length||!!active;$('redo').disabled=!loaded||busy||!future.length||!!active;
  $('focusPad').disabled=busy||!!active;$('date').disabled=busy||!!active;$('saved').disabled=busy||!!active;$('refresh').disabled=busy||!!active;$('download').disabled=busy||(!loaded&&!dirty);$('clear').disabled=!loaded||busy||!data.strokes.length||!!active;
- $('transcript').disabled=!loaded||busy;$('dirty').textContent=dirty?'Unsaved changes':'';
+ $('transcript').disabled=!loaded||busy;$('dirty').textContent=dirty?'Unsaved changes':'';updateSection();
 }
 function draw(){
  frame=0;ctx.clearRect(0,0,1000,1400);ctx.lineCap='round';ctx.lineJoin='round';
@@ -53,13 +53,32 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 for(const type of ['touchstart','touchmove','touchend','touchcancel','gesturestart','gesturechange','gestureend']){
  canvas.addEventListener(type,e=>{if(e.cancelable)e.preventDefault();},{passive:false});
 }
+function updateSection(){
+ const box=$('paperWrap');const max=Math.max(0,(box.scrollHeight||0)-(box.clientHeight||0));
+ $('prevSection').disabled=!focusMode||fitPage||busy||!!active||box.scrollTop<=1||!max;
+ $('nextSection').disabled=!focusMode||fitPage||busy||!!active||box.scrollTop>=max-1||!max;
+ $('fitPage').disabled=busy||!!active;
+ $('sectionInfo').textContent=fitPage||!max?'Whole page':Math.min(100,Math.round((box.scrollTop||0)/max*100))+'% down';
+}
+function pageSection(direction){
+ if(!focusMode||fitPage||active||busy)return;const box=$('paperWrap');
+ const max=Math.max(0,box.scrollHeight-box.clientHeight);box.scrollTop=Math.max(0,Math.min(max,box.scrollTop+direction*Math.max(1,Math.round(box.clientHeight*.8))));updateSection();
+}
+$('prevSection').onclick=()=>pageSection(-1);$('nextSection').onclick=()=>pageSection(1);
+$('fitPage').onclick=()=>{
+ if(!focusMode||active||busy)return;fitPage=!fitPage;
+ if(fitPage)document.body.classList.add('fit-page');else document.body.classList.remove('fit-page');
+ $('fitPage').setAttribute('aria-pressed',String(fitPage));$('fitPage').textContent=fitPage?'Wider writing pad':'Fit whole page';
+ $('paperWrap').scrollTop=0;updateSection();
+};
 $('focusPad').onclick=()=>{
  if(active||busy)return;
  focusMode=!focusMode;
- if(focusMode){priorScroll=window.scrollY;document.body.classList.add('writing-mode');$('focusPad').textContent='Exit writing mode';}
- else{document.body.classList.remove('writing-mode');$('focusPad').textContent='Open steady writing mode';window.scrollTo(0,priorScroll);}
+ if(focusMode){priorScroll=window.scrollY;document.body.classList.add('writing-mode');$('focusPad').textContent='Exit writing mode';$('paperWrap').scrollTop=0;}
+ else{document.body.classList.remove('writing-mode');document.body.classList.remove('fit-page');fitPage=false;$('fitPage').setAttribute('aria-pressed','false');$('fitPage').textContent='Fit whole page';$('paperWrap').scrollTop=0;$('focusPad').textContent='Open steady writing mode';window.scrollTo(0,priorScroll);}
  redraw();update();
 };
+window.addEventListener('resize',()=>{if(!active)updateSection();});
 function setMode(m){mode=m;$('pen').setAttribute('aria-pressed',String(m==='pen'));$('erase').setAttribute('aria-pressed',String(m==='erase'));}
 $('pen').onclick=()=>setMode('pen');$('erase').onclick=()=>setMode('erase');
 $('undo').onclick=()=>{if(!history.length)return;future.push(clone(data.strokes));data.strokes=history.pop();changed();};
@@ -76,7 +95,7 @@ async function loadDate(next,force=false){
  if(busy||active)return;
  if(dirty&&!confirm('Discard unsaved changes to this note? Download a backup first if you want to keep them.')){$('date').value=date;$('saved').value=date;return;}
  busy=true;update();status('Loading handwritten note...');
- try{const out=await call('?date='+encodeURIComponent(next));version=out.version;data=out.data;date=next;loaded=true;dirty=false;history=[];future=[];$('date').value=date;$('transcript').value=data.text;redraw();status(version?'Saved handwritten note loaded.':'No handwritten note yet. Write on the page and save.');await dates();}
+ try{const out=await call('?date='+encodeURIComponent(next));version=out.version;data=out.data;date=next;loaded=true;dirty=false;history=[];future=[];$('date').value=date;$('transcript').value=data.text;$('paperWrap').scrollTop=0;redraw();status(version?'Saved handwritten note loaded.':'No handwritten note yet. Write on the page and save.');await dates();}
  catch(e){status(e.message);$('date').value=date||next;$('saved').value=date;}
  finally{busy=false;update();}
 }

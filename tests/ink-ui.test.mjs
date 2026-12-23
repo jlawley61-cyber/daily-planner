@@ -7,7 +7,7 @@ const wait=()=>new Promise(r=>setImmediate(r));
 function ui(shared){
  const el=new Map(),events={};
  function node(id){
-  if(!el.has(id))el.set(id,{value:id==='width'?'4':id==='color'?'#17243a':'',checked:false,disabled:false,textContent:'',events:{},addEventListener(name,fn){this.events[name]=fn;},setAttribute(){},replaceChildren(){},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){},stroke(){}};},getBoundingClientRect(){return {left:0,top:0,width:800,height:1120};},setPointerCapture(){}});
+  if(!el.has(id))el.set(id,{value:id==='width'?'4':id==='color'?'#17243a':'',checked:false,disabled:false,textContent:'',scrollTop:0,scrollHeight:1400,clientHeight:800,events:{},addEventListener(name,fn){this.events[name]=fn;},setAttribute(){},replaceChildren(){},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){},stroke(){}};},getBoundingClientRect(){return {left:0,top:0,width:800,height:1120};},setPointerCapture(){}});
   return el.get(id);
  }
  const classes=new Set();const window={scrollY:100,scrollTo(){},addEventListener(name,fn){events[name]=fn;}};
@@ -49,4 +49,13 @@ test('steady writing mode locks layout and suppresses native touch scroll',async
  ipad.pointer('pointermove',100,100);ipad.pointer('pointerup',100,100);await ipad.node('save').onclick();
  assert.deepEqual([...shared.values()][0].data.strokes[0].points,[50,50,125,125]);
  ipad.node('focusPad').onclick();assert(!ipad.classes.has('writing-mode'));
+});
+
+test('full-width mode moves only by explicit up/down controls and preserves page coordinates',async()=>{
+ const box=ui(new Map());await wait();await wait();box.node('focusPad').onclick();assert.equal(box.node('nextSection').disabled,false);
+ box.node('nextSection').onclick();assert.equal(box.node('paperWrap').scrollTop,600);assert.equal(box.node('nextSection').disabled,true);
+ box.pointer('pointerdown',40,40);box.node('prevSection').onclick();assert.equal(box.node('paperWrap').scrollTop,600);box.pointer('pointerup',40,40);
+ box.node('prevSection').onclick();assert.equal(box.node('paperWrap').scrollTop,0);
+ box.node('fitPage').onclick();assert(box.classes.has('fit-page'));assert.equal(box.node('nextSection').disabled,true);
+ box.node('fitPage').onclick();assert(!box.classes.has('fit-page'));assert.equal(box.node('nextSection').disabled,false);
 });

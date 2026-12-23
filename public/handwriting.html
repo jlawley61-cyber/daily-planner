@@ -9,8 +9,13 @@
 body.writing-mode{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 body.writing-mode #writePanel{position:fixed;inset:0;max-height:100svh;margin:0;border:0;border-radius:0;padding:8px 12px;display:flex;flex-direction:column;z-index:10;overflow:hidden}
 body.writing-mode #writePanel .toolbar{position:static;flex:0 0 auto;padding:6px 0}
-body.writing-mode #paperWrap{width:100%;max-width:none;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;container-type:size;box-shadow:none;margin:5px auto;background:#edf1f6;border:0}
-body.writing-mode #paper{width:min(100%,calc((100vh - 190px) * 5 / 7));width:min(100cqw,calc(100cqh * 5 / 7));max-height:100%;height:auto;aspect-ratio:5/7;border:1px solid #b7c8d9;border-radius:4px}
+body.writing-mode #paperWrap{width:100%;max-width:none;flex:1;min-height:0;display:block;overflow:hidden;container-type:size;box-shadow:none;margin:5px auto;background:#edf1f6;border:0;touch-action:none;overscroll-behavior:none;overflow-anchor:none}
+body.writing-mode #paper{width:100%;max-width:1200px;height:auto;max-height:none;aspect-ratio:5/7;margin:0 auto;border:1px solid #b7c8d9;border-radius:4px}
+body.writing-mode.fit-page #paperWrap{display:grid;place-items:center}
+body.writing-mode.fit-page #paper{width:min(100%,calc((100vh - 190px) * 5 / 7));width:min(100cqw,calc(100cqh * 5 / 7));max-height:100%}
+.focus-nav{display:none}#focusStatus{display:none;font-size:.85rem;flex-basis:100%;color:#51637e}body.writing-mode #focusStatus{display:block;min-height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.writing-mode .focus-nav{display:inline-flex;align-items:center;gap:6px}
+#sectionInfo{font-size:.85rem;color:#51637e;min-width:100px;text-align:center}
 body.writing-mode #writePanel .hide-in-focus{display:none}
 body.writing-mode .savebar{position:static;flex:0 0 auto;padding:6px 0;min-height:58px}
 #dirty{min-width:145px;display:inline-block}
@@ -23,11 +28,11 @@ body.writing-mode .savebar{position:static;flex:0 0 auto;padding:6px 0;min-heigh
 <div class="row"><button class="alt" id="refresh">Refresh saved note</button><button class="alt" id="download">Download note backup</button></div>
 </div>
 <div class="panel" id="writePanel">
-<div class="row toolbar"><button id="focusPad">Open steady writing mode</button><button id="pen" aria-pressed="true">Pen</button><button class="alt" id="erase" aria-pressed="false">Eraser</button><button class="alt" id="undo">Undo</button><button class="alt" id="redo">Redo</button><button class="alt" id="clear">Clear ink</button>
+<div class="row toolbar"><button id="focusPad">Open steady writing mode</button><button class="alt focus-nav" id="fitPage" aria-pressed="false">Fit whole page</button><button id="pen" aria-pressed="true">Pen</button><button class="alt" id="erase" aria-pressed="false">Eraser</button><button class="alt" id="undo">Undo</button><button class="alt" id="redo">Redo</button><button class="alt" id="clear">Clear ink</button>
 <select aria-label="Ink color" id="color"><option value="#17243a">Black</option><option value="#204ca0">Blue</option><option value="#9b302b">Red</option><option value="#27684a">Green</option></select><select aria-label="Stroke width" id="width"><option value="2">Fine</option><option value="4" selected>Medium</option><option value="7">Thick</option></select><label class="muted" style="margin:0"><input style="width:auto;min-height:0" type="checkbox" id="penOnly"> Ignore finger touches</label></div>
 <p class="muted hide-in-focus">On iPad, tap Open steady writing mode before using the pencil. If the pen doesn't draw, leave “Ignore finger touches” unchecked.</p>
 <div class="paper" id="paperWrap"><canvas id="paper" width="1000" height="1400" aria-label="Lined drawing area for handwritten notes"></canvas></div>
 <label class="hide-in-focus" for="transcript">Typed notes / Scribble text (optional)</label><textarea class="hide-in-focus" id="transcript" maxlength="16000" placeholder="Use Scribble here to enter text, or type with your keyboard. The handwritten ink above is kept separately."></textarea><p class="muted hide-in-focus">Automatic conversion of existing ink is not included in this trial.</p>
-<div class="savebar row"><button id="save">Save handwritten note</button><span id="dirty" class="dirty" role="status"></span></div>
-</div><footer>Daily Planner 3.0 Preview 2 – separate handwriting trial; existing reminders and dated text notes are unchanged.</footer></main>
-<script src="/handwriting.js?v=302"></script></body></html>
+<div class="savebar row"><button id="save">Save handwritten note</button><span id="dirty" class="dirty" role="status"></span><div class="focus-nav"><button class="alt" id="prevSection">▲ Up</button><span id="sectionInfo" aria-live="polite"></span><button class="alt" id="nextSection">▼ Down</button></div><div id="focusStatus" role="status"></div></div>
+</div><footer>Daily Planner 3.0 Preview 3 – separate handwriting trial; existing reminders and dated text notes are unchanged.</footer></main>
+<script src="/handwriting.js?v=303"></script></body></html>
