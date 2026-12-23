@@ -20,6 +20,11 @@ body.writing-mode #writePanel .hide-in-focus{display:none}
 body.writing-mode .savebar{position:static;flex:0 0 auto;padding:6px 0;min-height:58px}
 #dirty{min-width:145px;display:inline-block}
 @media(max-width:550px){body.writing-mode #writePanel{padding:4px}body.writing-mode #writePanel .toolbar button{padding:9px;min-height:42px}}
+
+#recognitionPanel{margin:16px 0;padding:12px;border:2px solid #d5e1f2;background:#f8fbff;border-radius:12px}
+#recognitionPanel[hidden]{display:none}
+#recognitionImage{display:block;max-width:100%;height:auto;margin:12px auto;border:1px solid #d5dce7;background:white;touch-action:auto;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+#recognitionPanel .row{margin:8px 0}
 </style></head><body><main>
 <header><div><h1>✎ Handwritten notes</h1><p class="muted">Write naturally, and save your original handwriting.</p></div><a class="btn alt" id="back" href="/">Back to planner</a></header>
 <div class="panel">
@@ -32,7 +37,14 @@ body.writing-mode .savebar{position:static;flex:0 0 auto;padding:6px 0;min-heigh
 <select aria-label="Ink color" id="color"><option value="#17243a">Black</option><option value="#204ca0">Blue</option><option value="#9b302b">Red</option><option value="#27684a">Green</option></select><select aria-label="Stroke width" id="width"><option value="2">Fine</option><option value="4" selected>Medium</option><option value="7">Thick</option></select><label class="muted" style="margin:0"><input style="width:auto;min-height:0" type="checkbox" id="penOnly"> Ignore finger touches</label></div>
 <p class="muted hide-in-focus">On iPad, tap Open steady writing mode before using the pencil. If the pen doesn't draw, leave “Ignore finger touches” unchecked.</p>
 <div class="paper" id="paperWrap"><canvas id="paper" width="1000" height="1400" aria-label="Lined drawing area for handwritten notes"></canvas></div>
-<label class="hide-in-focus" for="transcript">Typed notes / Scribble text (optional)</label><textarea class="hide-in-focus" id="transcript" maxlength="16000" placeholder="Use Scribble here to enter text, or type with your keyboard. The handwritten ink above is kept separately."></textarea><p class="muted hide-in-focus">Automatic conversion of existing ink is not included in this trial.</p>
-<div class="savebar row"><button id="save">Save handwritten note</button><span id="dirty" class="dirty" role="status"></span><div class="focus-nav"><button class="alt" id="prevSection">▲ Up</button><span id="sectionInfo" aria-live="polite"></span><button class="alt" id="nextSection">▼ Down</button></div><div id="focusStatus" role="status"></div></div>
-</div><footer>Daily Planner 3.0 Preview 3 – separate handwriting trial; existing reminders and dated text notes are unchanged.</footer></main>
-<script src="/handwriting.js?v=303"></script></body></html>
+<section id="recognitionPanel" class="hide-in-focus" hidden aria-label="Convert handwriting to text">
+<h2>Copy text from your handwriting</h2>
+<p>On iPad in Safari, touch and hold a word in this image. If Live Text recognizes it, choose Select All or select the words you want, then Copy.</p>
+<img id="recognitionImage" alt="Handwritten note, ready for Live Text">
+<div class="row"><button id="pasteText">Paste copied text below</button><a class="btn alt" id="openImage" target="_blank" rel="noopener">Open image separately</a><a class="btn alt" id="saveImage" download>Download image</a><button class="alt" id="closeImage">Close image</button></div>
+<p class="muted">If no text is detected, open the image separately or save it to Photos and use Live Text there. You can also type or use Scribble below. Recognition is handled by your iPad; the original ink stays intact.</p>
+<p id="recognitionStatus" role="status" class="muted"></p>
+</section><label class="hide-in-focus" for="transcript">Typed notes / Scribble text (optional)</label><textarea class="hide-in-focus" id="transcript" maxlength="16000" placeholder="Use Scribble here to enter text, or type with your keyboard. The handwritten ink above is kept separately."></textarea><p class="muted hide-in-focus">Use Convert with Live Text to copy recognized words from handwriting. Review the text and save; the ink remains separate.</p>
+<div class="savebar row"><button id="save">Save handwritten note</button><button class="alt" id="convert">Convert with Live Text</button><span id="dirty" class="dirty" role="status"></span><div class="focus-nav"><button class="alt" id="prevSection">▲ Up</button><span id="sectionInfo" aria-live="polite"></span><button class="alt" id="nextSection">▼ Down</button></div><div id="focusStatus" role="status"></div></div>
+</div><footer>Daily Planner 3.0 Preview 4 – separate handwriting trial; existing reminders and dated text notes are unchanged.</footer></main>
+<script src="/handwriting.js?v=304"></script></body></html>

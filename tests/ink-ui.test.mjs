@@ -7,11 +7,11 @@ const wait=()=>new Promise(r=>setImmediate(r));
 function ui(shared){
  const el=new Map(),events={};
  function node(id){
-  if(!el.has(id))el.set(id,{value:id==='width'?'4':id==='color'?'#17243a':'',checked:false,disabled:false,textContent:'',scrollTop:0,scrollHeight:1400,clientHeight:800,events:{},addEventListener(name,fn){this.events[name]=fn;},setAttribute(){},replaceChildren(){},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){},stroke(){}};},getBoundingClientRect(){return {left:0,top:0,width:800,height:1120};},setPointerCapture(){}});
+  if(!el.has(id))el.set(id,{value:id==='width'?'4':id==='color'?'#17243a':'',checked:false,disabled:false,textContent:'',scrollTop:0,scrollHeight:1400,clientHeight:800,events:{},addEventListener(name,fn){this.events[name]=fn;},setAttribute(){},removeAttribute(key){delete this[key];},scrollIntoView(){},focus(){},replaceChildren(){},toBlob(fn){fn({test:true});},getContext(){return {clearRect(){},fillRect(){},setTransform(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){},stroke(){}};},getBoundingClientRect(){return {left:0,top:0,width:800,height:1120};},setPointerCapture(){}});
   return el.get(id);
  }
  const classes=new Set();const window={scrollY:100,scrollTo(){},addEventListener(name,fn){events[name]=fn;}};
- const sandbox={document:{getElementById:node,body:{classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}}},window,requestAnimationFrame(fn){setImmediate(fn);return 1;},fetch:async(url,opts={})=>{
+ let images=0;const sandbox={URL:{createObjectURL:()=>`blob:test-${++images}`,revokeObjectURL(){}},navigator:{clipboard:{readText:async()=> 'recognized sample'}},document:{createElement:()=>node('renderImage'),getElementById:node,body:{classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}}},window,requestAnimationFrame(fn){setImmediate(fn);return 1;},fetch:async(url,opts={})=>{
   const d=new URL(url,'https://test').searchParams.get('date');
   if(!d)return {ok:true,json:async()=>({dates:[...shared.keys()]})};
   const row=shared.get(d);
@@ -58,4 +58,13 @@ test('full-width mode moves only by explicit up/down controls and preserves page
  box.node('prevSection').onclick();assert.equal(box.node('paperWrap').scrollTop,0);
  box.node('fitPage').onclick();assert(box.classes.has('fit-page'));assert.equal(box.node('nextSection').disabled,true);
  box.node('fitPage').onclick();assert(!box.classes.has('fit-page'));assert.equal(box.node('nextSection').disabled,false);
+});
+
+test('recognition image is generated locally and copied text preserves original ink',async()=>{
+ const shared=new Map(),box=ui(shared);await wait();await wait();
+ box.pointer('pointerdown',40,40);box.pointer('pointermove',100,100);box.pointer('pointerup',100,100);
+ box.node('transcript').value='original text';box.node('transcript').oninput();
+ box.node('convert').onclick();assert.equal(box.node('recognitionPanel').hidden,false);assert.match(box.node('recognitionImage').src,/^blob:/);
+ assert.equal(shared.size,0);await box.node('pasteText').onclick();assert.equal(box.node('transcript').value,'original text\nrecognized sample');
+ await box.node('save').onclick();const record=[...shared.values()][0].data;assert.equal(record.text,'original text\nrecognized sample');assert.equal(record.strokes.length,1);
 });
