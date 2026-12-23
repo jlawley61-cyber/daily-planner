@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+const js=fs.readFileSync(new URL('../public/handwriting.js',import.meta.url),'utf8');
+const wait=()=>new Promise(r=>setImmediate(r));
+function ui(shared){
+ const el=new Map(),events={};
+ function node(id){
+  if(!el.has(id))el.set(id,{value:id==='width'?'4':id==='color'?'#17243a':'',checked:false,disabled:false,textContent:'',events:{},addEventListener(name,fn){this.events[name]=fn;},setAttribute(){},replaceChildren(){},getContext(){return {clearRect(){},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){},stroke(){}};},getBoundingClientRect(){return {left:0,top:0,width:800,height:1120};},setPointerCapture(){}});
+  return el.get(id);
+ }
+ const window={addEventListener(name,fn){events[name]=fn;}};
+ const sandbox={document:{getElementById:node},window,requestAnimationFrame(fn){setImmediate(fn);return 1;},fetch:async(url,opts={})=>{
+  const d=new URL(url,'https://test').searchParams.get('date');
+  if(!d)return {ok:true,json:async()=>({dates:[...shared.keys()]})};
+  const row=shared.get(d);
+  if(opts.method==='PUT'){
+   const b=JSON.parse(opts.body);if((row?.version||null)!==b.version)return {ok:false,json:async()=>({error:'Another device has changed this note.'})};
+   shared.set(d,{version:String(Number(row?.version||0)+1),data:b.data});
+  }
+  return {ok:true,json:async()=>JSON.parse(JSON.stringify(shared.get(d)||{version:null,data:{text:'',strokes:[]}}))};
+ },Option:function(text,value){this.value=value;},confirm:()=>true,console};
+ vm.createContext(sandbox);vm.runInContext(js,sandbox);
+ const pointer=(event,x,y,type='touch')=>node('paper').events[event]({pointerId:7,button:0,pointerType:type,clientX:x,clientY:y,preventDefault(){}});
+ return {node,pointer};
+}
+test('touch stylus fallback draws, undo/redo, eraser and desktop reload preserve ink',async()=>{
+ const shared=new Map(),ipad=ui(shared);await wait();await wait();assert.equal(ipad.node('save').disabled,true);
+ ipad.pointer('pointerdown',40,40);ipad.pointer('pointermove',100,100);ipad.pointer('pointerup',100,100);assert.equal(ipad.node('save').disabled,false);
+ ipad.node('undo').onclick();assert.equal(ipad.node('redo').disabled,false);ipad.node('redo').onclick();
+ ipad.node('transcript').value='text from Scribble';ipad.node('transcript').oninput();await ipad.node('save').onclick();
+ assert.equal(shared.size,1);assert.deepEqual([...shared.values()][0].data.strokes[0].points,[50,50,125,125]);
+ const desktop=ui(shared);await wait();await wait();assert.equal(desktop.node('transcript').value,'text from Scribble');
+ desktop.node('erase').onclick();desktop.pointer('pointerdown',40,40,'mouse');desktop.pointer('pointerup',40,40,'mouse');await desktop.node('save').onclick();assert.equal([...shared.values()][0].data.strokes.length,0);
+ ipad.node('transcript').value='stale text';ipad.node('transcript').oninput();await ipad.node('save').onclick();assert.match(ipad.node('status').textContent,/Another device/);assert.equal(ipad.node('transcript').value,'stale text');
+});
+test('pen-only option blocks touch but accepts a reported pen',async()=>{
+ const shared=new Map(),ipad=ui(shared);await wait();await wait();ipad.node('penOnly').checked=true;
+ ipad.pointer('pointerdown',40,40);ipad.pointer('pointerup',40,40);assert.equal(ipad.node('save').disabled,true);
+ ipad.pointer('pointerdown',40,40,'pen');ipad.pointer('pointerup',40,40,'pen');await ipad.node('save').onclick();assert.equal([...shared.values()][0].data.strokes.length,1);
+});
