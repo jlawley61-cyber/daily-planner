@@ -72,12 +72,12 @@ body.scribble-large #datedNotesPanel .controls{flex:0 0 auto}
  <div class="controls"><button class="btn alt hidden" id="enableReminderSync" type="button">Turn on reminder sync</button><button class="btn alt" id="refreshReminderSync" type="button">Refresh reminders</button><button class="btn alt hidden" id="exportDeviceReminders" type="button">Back up this device’s original reminders</button></div>
  </div><div class="two" style="margin-top:24px">
  <div class="panel"><div class="top"><h2>Tasks</h2><select id="taskFilter" class="filter" aria-label="Filter reminder tasks"><option value="all">All tasks</option><option value="open">Open</option><option value="overdue">Overdue</option><option value="today">Due / active today</option><option value="done">Completed</option><option value="business">Business</option><option value="personal">Personal</option></select></div><div id="taskList"></div></div>
- <div class="panel" id="datedNotesPanel"><div class="top"><h2>Dated notes</h2><button class="btn alt" type="button" id="largeScribble" aria-expanded="false">Open large Scribble pad</button></div><p class="hide-in-scribble"><a class="btn alt" style="display:inline-block;text-decoration:none" href="/handwriting.html?v=304">✎ Handwritten notes (keep original ink)</a></p><p id="scribbleInstructions">Write directly inside the text area using your pencil. iPad Scribble turns your writing into typed words as you go. <span id="scribbleLabel"></span></p><label for="savedNoteDates" class="hide-in-scribble">Saved notes</label><select id="savedNoteDates" class="hide-in-scribble"><option value="">No saved notes yet</option></select><label for="noteDate" class="hide-in-scribble">Choose date</label><input class="hide-in-scribble" type="date" id="noteDate" style="max-width:220px"><label for="noteEditor">Note for selected date</label><textarea class="notes compact-notes" id="noteEditor" maxlength="16000" spellcheck="true" autocapitalize="sentences" placeholder="Write a reminder note…"></textarea><div class="controls" style="margin-top:8px"><button class="btn hidden" id="saveSyncedNote" type="button">Save note</button><button class="btn alt hidden" id="discardSyncedNote" type="button">Discard draft</button></div><p id="noteStatus" class="status" role="status">Saved automatically in this browser.</p></div>
+ <div class="panel" id="datedNotesPanel"><div class="top"><h2>Dated notes</h2><button class="btn alt" type="button" id="largeScribble" aria-expanded="false">Open large Scribble pad</button></div><p class="hide-in-scribble"><a class="btn alt" style="display:inline-block;text-decoration:none" href="/handwriting.html?v=304">✎ Handwritten notes (keep original ink)</a></p><p id="scribbleInstructions">Write directly inside the text area using your pencil. iPad Scribble turns your writing into typed words as you go. <span id="scribbleLabel"></span></p><label for="savedNoteDates" class="hide-in-scribble">Open saved note</label><select id="savedNoteDates" class="hide-in-scribble"><option value="">No saved notes yet</option></select><label for="noteDate" class="hide-in-scribble">Choose date</label><input class="hide-in-scribble" type="date" id="noteDate" style="max-width:220px"><div class="controls hide-in-scribble" style="margin-top:8px"><button class="btn alt" id="newDatedNote" type="button">+ New note for this date</button><span class="small muted" id="noteDayCount"></span></div><label for="noteEditor">Note for selected date</label><textarea class="notes compact-notes" id="noteEditor" maxlength="16000" spellcheck="true" autocapitalize="sentences" placeholder="Write a reminder note…"></textarea><div class="controls" style="margin-top:8px"><button class="btn hidden" id="saveSyncedNote" type="button">Save note</button><button class="btn alt hidden" id="discardSyncedNote" type="button">Discard draft</button></div><p id="noteStatus" class="status" role="status">Saved automatically in this browser.</p></div>
 </div></section><section id="settings" class="hidden"><div class="panel" style="margin-top:24px"><h2>Google Calendar Connection</h2><p class="muted">Connect your own Google account to view Google Calendar events in this planner. This is separate from your ChatGPT connection. Gmail is never requested.</p><div class="hint"><strong>Setup for a deployed website:</strong> In Google Cloud Console, enable the Google Calendar API, configure an OAuth consent screen, and create a Web application OAuth client. Add your website's HTTPS origin under Authorized JavaScript origins. Paste the client ID below. For local testing, localhost may be authorized. Google requires a properly configured consent screen and may require verification for broader use.</div><label>Google OAuth Web Client ID</label><input id="clientId" placeholder="xxxxxxxx.apps.googleusercontent.com"><div class="controls" style="margin-top:13px"><button class="btn" id="connect">Connect Google Calendar</button><button class="btn alt" id="sync">Refresh now</button><button class="btn alt" id="disconnect">Disconnect</button></div><div id="googleStatus" class="status" role="status" aria-live="polite">Not connected</div><p class="small muted">Auto-refresh: every 5 minutes while this page is open, and when you return to the tab. A secure server session restores your Google connection when you reopen the planner.</p><p class="small muted">New appointments are saved to Google Calendar. Eligible primary-calendar appointments can be edited or deleted in Dashboard, Month, Week or Day view. Times use Central time.</p></div><div class="panel" style="margin-top:17px"><h2>Data and Backups</h2><p class="muted small">Reminders and dated notes can sync with your Google sign-in. Local appointments stay in this browser. Export a backup to keep a separate copy.</p><div class="controls"><button class="btn alt" id="export">Export backup</button><button class="btn alt" id="importButton">Import backup</button><input type="file" id="importFile" accept="application/json,.json" class="hidden"></div></div></section><div class="foot">Version 3.1.1 Preview • Open in Safari or Chrome (not an in-app file preview) • My Daily Planner • Personal + Business • Gmail-free</div></main></div><dialog id="eventDialog"><form id="eventForm"><h2 id="eventFormTitle">New appointment</h2><input type="hidden" id="eventId"><label>Title</label><input id="eventTitle" required maxlength="150"><div class="fields"><div><label>Date</label><input id="eventDate" type="date" required></div><div><label>Category</label><select id="eventCategory"><option value="personal">Personal</option><option value="business">Business</option></select></div><div><label>Start time</label><input id="eventStart" type="time" required></div><div><label>End time</label><input id="eventEnd" type="time" required></div></div><label>Location</label><input id="eventLocation"><label>Details</label><textarea id="eventDetails" rows="3"></textarea><div class="modalfoot"><button type="button" class="btn danger hidden" id="deleteEvent">Delete appointment</button><button type="button" class="btn alt" data-close="eventDialog">Cancel</button><button class="btn" type="submit">Save appointment</button></div></form></dialog><dialog id="taskDialog"><form id="taskForm"><h2 id="taskFormTitle">New reminder</h2><input type="hidden" id="taskId"><label for="taskTitle">Reminder title</label><input id="taskTitle" required maxlength="150"><div class="fields"><div><label for="taskStart">Start date</label><input id="taskStart" type="date" required></div><div><label for="taskDate">End date (due)</label><input id="taskDate" type="date" required></div><div><label>Category</label><select id="taskCategory"><option value="business">Business</option><option value="personal">Personal</option></select></div><div><label for="taskPriority">Priority</label><select id="taskPriority"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select></div></div><label for="taskDetails">Details</label><textarea id="taskDetails" rows="3"></textarea><p id="taskError" class="remember-error" role="alert"></p><div class="modalfoot"><button type="button" class="btn danger hidden" id="deleteTask">Delete</button><button type="button" class="btn alt" data-close="taskDialog">Cancel</button><button class="btn" type="submit">Save reminder</button></div></form></dialog><script>
 
-const $=id=>document.getElementById(id), today=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},dateFmt=(d,opt={})=>new Date(d+'T12:00:00').toLocaleDateString(undefined,opt),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>((typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2)),load=()=>{try{return JSON.parse(localStorage.getItem('dailyPlannerV1'))||{events:[],tasks:[],notes:{},clientId:''}}catch{return {events:[],tasks:[],notes:{},clientId:''}}};let db=load();db.events||=[];db.tasks||=[];db.notes||={};
-let deviceReminders={tasks:db.tasks,notes:db.notes}, sharedVersion=null, sharedActive=false, needsSharedRefresh=false, syncBusy=false, sharedReady=null, noteDirty=false;
-let googleEvents=[],token=null,view='dashboard',cursor=new Date(today()+'T12:00:00');function save(){try{localStorage.setItem('dailyPlannerV1',JSON.stringify({...db,...deviceReminders}))}catch(err){console.warn('Browser storage unavailable',err);$('storageWarning').classList.remove('hidden')}}function allEvents(){return [...db.events,...googleEvents].filter(e=>e.title)}let editingGoogle=null, editingTitle="", deletingEvent=false;function safeCalendarUrl(value){try{const u=new URL(value);return u.protocol==='https:'&&u.hostname==='calendar.google.com'&&!u.username&&!u.password&&!u.port?u.href:''}catch{return ''}}function formatTime(value){
+const $=id=>document.getElementById(id), today=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},dateFmt=(d,opt={})=>new Date(d+'T12:00:00').toLocaleDateString(undefined,opt),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>((typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2)),load=()=>{try{return JSON.parse(localStorage.getItem('dailyPlannerV2')||localStorage.getItem('dailyPlannerV1'))||{events:[],tasks:[],notes:{},clientId:''}}catch{return {events:[],tasks:[],notes:{},clientId:''}}};let db=load();db.events||=[];db.tasks||=[];db.notes=normalizeNotes(db.notes||{});
+let deviceReminders={tasks:db.tasks,notes:db.notes}, sharedVersion=null, sharedActive=false, needsSharedRefresh=false, syncBusy=false, sharedReady=null, noteDirty=false, selectedNoteId='', newNoteMode=false, draftOriginal='';
+let googleEvents=[],token=null,view='dashboard',cursor=new Date(today()+'T12:00:00');function save(){try{localStorage.setItem('dailyPlannerV2',JSON.stringify({...db,...deviceReminders}))}catch(err){console.warn('Browser storage unavailable',err);$('storageWarning').classList.remove('hidden')}}function allEvents(){return [...db.events,...googleEvents].filter(e=>e.title)}let editingGoogle=null, editingTitle="", deletingEvent=false;function safeCalendarUrl(value){try{const u=new URL(value);return u.protocol==='https:'&&u.hostname==='calendar.google.com'&&!u.username&&!u.password&&!u.port?u.href:''}catch{return ''}}function formatTime(value){
   if(!value)return '';
   const match=/^(\d{1,2}):(\d{2})$/.exec(value);
   if(!match)return value;
@@ -149,37 +149,66 @@ function reminderStatus(value,button=''){
  if(button)$('enableReminderSync').textContent=button;
  $('exportDeviceReminders').classList.toggle('hidden',!(hasDeviceReminders()&&(sharedActive||button==='Use synced reminders instead')));
 }
-function hasDeviceReminders(){return deviceReminders.tasks.length>0||Object.values(deviceReminders.notes).some(Boolean);}
+function hasDeviceReminders(){return deviceReminders.tasks.length>0||countDatedNotes(deviceReminders.notes)>0;}
 function applyShared(payload){
- if(!payload.data||typeof payload.version!=='string'||!payload.version)throw Error('Could not confirm the synced version.');
+ if(payload.data?.schema!==2||typeof payload.version!=='string'||!payload.version)throw Error('Could not confirm the synced version.');
  sharedReady=payload;sharedVersion=payload.version;sharedActive=true;needsSharedRefresh=false;
  db.tasks=payload.data.tasks;db.notes=payload.data.notes;rememberJoin();
  if(!noteDirty)showNote();render();
- const notes=savedNoteDays(db.notes).length,tasks=db.tasks.length;
+ const notes=countDatedNotes(db.notes),tasks=db.tasks.length;
  reminderStatus('Reminders are synced: '+tasks+(tasks===1?' task, ':' tasks, ')+notes+(notes===1?' dated note.':' dated notes.'));
 }
+function normalizeNotes(notes){
+ const out={};if(!notes||typeof notes!=='object'||Array.isArray(notes))return out;
+ for(const [day,value] of Object.entries(notes)){
+  if(!validPlannerDate(day))continue;
+  const entries=typeof value==='string'?(value?[{id:'legacy-'+day,text:value}]:[]):Array.isArray(value)?value:[];
+  if(entries.length)out[day]=entries;
+ }
+ return out;
+}
+function noteEntries(notes,day){return notes[day]||[];}
+function noteText(notes,day,id){return noteEntries(notes,day).find(n=>n.id===id)?.text||'';}
+function countDatedNotes(notes){return Object.values(notes).reduce((sum,entries)=>sum+entries.length,0);}
+function updatedNotes(notes,day,id,text){
+ const next={...notes},entries=noteEntries(notes,day).slice(),index=entries.findIndex(n=>n.id===id);
+ if(text){const entry={id,text};if(index<0)entries.push(entry);else entries[index]=entry;}
+ else if(index>=0)entries.splice(index,1);
+ if(entries.length)next[day]=entries;else delete next[day];
+ return next;
+}
 function savedNoteDays(notes){
- return Object.keys(notes).filter(d=>validPlannerDate(d)&&typeof notes[d]==='string'&&notes[d].trim()).sort().reverse();
+ return Object.keys(notes).filter(d=>validPlannerDate(d)&&noteEntries(notes,d).length).sort().reverse();
 }
 function showSavedNoteDays(){
- const selector=$('savedNoteDates'), days=savedNoteDays(db.notes);
+ const selector=$('savedNoteDates'), days=savedNoteDays(db.notes),count=noteEntries(db.notes,$('noteDate').value).length;
  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=days.length?'Choose a saved note…':'No saved notes yet';
  selector.replaceChildren(placeholder);
  for(const day of days){
-  const o=document.createElement('option');o.value=day;
-  o.textContent=dateFmt(day,{month:'long',day:'numeric',year:'numeric'});selector.append(o);
+  for(const entry of noteEntries(db.notes,day)){
+   const o=document.createElement('option');o.value=JSON.stringify([day,entry.id]);
+   const snippet=entry.text.replace(/\s+/g,' ').trim();
+   o.textContent=dateFmt(day,{month:'long',day:'numeric',year:'numeric'})+' — '+(snippet.slice(0,50)||'Untitled note')+(snippet.length>50?'…':'');selector.append(o);
+  }
  }
  selector.disabled=noteDirty||!days.length;
- selector.value=days.includes($('noteDate').value)?$('noteDate').value:'';
+ const day=$('noteDate').value;
+ selector.value=noteText(db.notes,day,selectedNoteId)?JSON.stringify([day,selectedNoteId]):'';
+ $('noteDayCount').textContent=count+' saved '+(count===1?'note':'notes')+' on this date.';
+ $('newDatedNote').disabled=noteDirty||!validPlannerDate(day);
 }
 $('savedNoteDates').onchange=()=>{
- const selected=$('savedNoteDates').value;
- if(!noteDirty&&validPlannerDate(selected)){$('noteDate').value=selected;showNote();}
+ if(noteDirty||!$('savedNoteDates').value)return;
+ const [day,id]=JSON.parse($('savedNoteDates').value);
+ if(validPlannerDate(day)&&noteText(db.notes,day,id)){$('noteDate').value=day;selectedNoteId=id;newNoteMode=false;showNote();}
 };
 function showNote(){
  const selected=$('noteDate').value;
  $('noteEditor').disabled=!validPlannerDate(selected);
- $('noteEditor').value=Object.hasOwn(db.notes,selected)?db.notes[selected]:'';
+ if(!newNoteMode&&!noteText(db.notes,selected,selectedNoteId))selectedNoteId=noteEntries(db.notes,selected)[0]?.id||'';
+ if(!selectedNoteId)selectedNoteId=uid();
+ $('noteEditor').value=noteText(db.notes,selected,selectedNoteId);
+ draftOriginal=$('noteEditor').value;
  $('saveSyncedNote').classList.toggle('hidden',!sharedActive);
  $('discardSyncedNote').classList.toggle('hidden',!noteDirty);
  $('noteDate').disabled=noteDirty;
@@ -187,23 +216,28 @@ function showNote(){
  $('noteStatus').textContent=sharedActive?'Choose Save note to sync this note.':'Saved automatically in this browser.';
 }
 showNote();
-$('noteDate').onchange=showNote;
+$('noteDate').onchange=()=>{selectedNoteId='';newNoteMode=false;showNote();};
+$('newDatedNote').onclick=()=>{
+ if(noteDirty||syncBusy||!validPlannerDate($('noteDate').value))return;
+ selectedNoteId=uid();newNoteMode=true;showNote();$('noteEditor').focus();
+};
 $('noteEditor').oninput=e=>{
  const selected=$('noteDate').value;if(!validPlannerDate(selected))return;
  if(sharedActive){
-  noteDirty=e.target.value!==(db.notes[selected]||'');
-  $('discardSyncedNote').classList.toggle('hidden',!noteDirty);$('noteDate').disabled=noteDirty;$('savedNoteDates').disabled=noteDirty||!savedNoteDays(db.notes).length;
+  noteDirty=e.target.value!==draftOriginal;
+  $('discardSyncedNote').classList.toggle('hidden',!noteDirty);$('noteDate').disabled=noteDirty;showSavedNoteDays();
   $('noteStatus').textContent=noteDirty?'Unsaved note. Choose Save note to sync.':'Choose Save note to sync this note.';
   return;
  }
- const notes={...db.notes,[selected]:e.target.value};
+ const notes=updatedNotes(db.notes,selected,selectedNoteId,e.target.value);
+ newNoteMode=true;
  deviceReminders={...deviceReminders,notes};db.notes=notes;save();showSavedNoteDays();
 };
 async function refreshReminders(manual=false){
  if(syncBusy||(!manual&&(noteDirty||document.activeElement===$('noteEditor')))||document.querySelector('dialog[open]'))return;
  syncBusy=true;
  try{
-  const {r,d}=await request(reminderEndpoint);
+  const {r,d}=await request(reminderEndpoint,{headers:{'X-Planner-Notes-Schema':'2'}});
   if(r.status===401){
    if(sharedActive||joinedReminders){
     db.tasks=[];db.notes={};sharedVersion=null;sharedReady=null;sharedActive=true;needsSharedRefresh=true;
@@ -212,10 +246,11 @@ async function refreshReminders(manual=false){
    reminderStatus('Connect Google Calendar in Settings to sync reminders.');return;
   }
   if(!r.ok)throw Error(d.error||'Cannot reach reminder sync.');
+  if(d.data&&d.data.schema!==2)throw Error('Please reopen the latest planner before saving notes.');
   if(document.querySelector('dialog[open]')||(!manual&&(noteDirty||document.activeElement===$('noteEditor'))))return;
   if(noteDirty){
    const day=$('noteDate').value;
-   if(!d.data||typeof d.version!=='string'||!d.version||(d.data.notes[day]||'')!==(db.notes[day]||'')){
+   if(!d.data||typeof d.version!=='string'||!d.version||noteText(d.data.notes,day,selectedNoteId)!==draftOriginal){
     needsSharedRefresh=true;
     $('noteStatus').textContent='The saved note may have changed on another device. Copy your draft somewhere safe, then discard the draft and refresh before combining the notes.';
     reminderStatus('Your draft is protected. The synced list was not changed.');return;
@@ -241,7 +276,7 @@ async function writeReminders(next,version){
  if(syncBusy)throw Error('Sync is busy. Try again in a moment.');
  syncBusy=true;
  try{
-  const {r,d}=await request(reminderEndpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version,data:next})});
+  const {r,d}=await request(reminderEndpoint,{method:'PUT',headers:{'Content-Type':'application/json','X-Planner-Notes-Schema':'2'},body:JSON.stringify({version,data:{schema:2,...next}})});
   if(!r.ok)throw Error(d.error||'Could not save reminders.');
   return d;
  }finally{syncBusy=false;}
@@ -275,12 +310,12 @@ $('saveSyncedNote').onclick=async()=>{
  if(!noteDirty||!validPlannerDate(date))return;
  const button=$('saveSyncedNote');button.disabled=true;$('noteEditor').disabled=true;$('discardSyncedNote').disabled=true;
  try{
-  await commitReminders(db.tasks,{...db.notes,[date]:text});
-  noteDirty=false;showNote();$('noteStatus').textContent='Note synced.';
+  await commitReminders(db.tasks,updatedNotes(db.notes,date,selectedNoteId,text));
+  noteDirty=false;newNoteMode=false;showNote();$('noteStatus').textContent='Note synced.';
  }catch(e){$('noteStatus').textContent=e.message;}
  finally{button.disabled=false;$('noteEditor').disabled=false;$('discardSyncedNote').disabled=false;}
 };
-$('discardSyncedNote').onclick=()=>{noteDirty=false;showNote();void refreshReminders(true);};
+$('discardSyncedNote').onclick=()=>{noteDirty=false;newNoteMode=false;showNote();void refreshReminders(true);};
 // The editor stays in place: no second textarea, no copying or new storage.
 function toggleLargeScribble(force){
  const open=typeof force==='boolean'?force:!document.body.classList.contains('scribble-large');
@@ -331,7 +366,7 @@ $('deleteEvent').onclick=async()=>{
 };
 $('eventDialog').addEventListener('cancel',e=>{if(deletingEvent||$('eventForm').querySelector('button[type="submit"]').disabled)e.preventDefault();});
 $('deleteTask').onclick=async()=>{if(confirm('Delete this reminder?')){try{await commitReminders(db.tasks.filter(x=>x.id!==$('taskId').value),db.notes);$('taskDialog').close();}catch(e){$('taskError').textContent=e.message;}}};document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='eventDialog'&&(deletingEvent||$('eventForm').querySelector('button[type="submit"]').disabled))return;$(b.dataset.close).close()});document.addEventListener('click',async e=>{const more=e.target.closest('.month-more');if(more){cursor=new Date(more.dataset.date+'T12:00:00');$('calMode').value='day';renderCalendar();return;}const pill=e.target.closest('.month-event');if(pill){const google=pill.dataset.source==='google';const item=(google?googleEvents:db.events).find(x=>x.id===pill.dataset.id);if(!item){alert('Appointment no longer available. Please refresh.');return;}if(!google||item.editable){openEvent(item.id,google);return;}const url=safeCalendarUrl(item.url);if(url){window.open(url,'_blank','noopener,noreferrer');}else{alert('This appointment is read-only in the planner. Open Google Calendar to manage it.');}return;}let b=e.target.closest('.edit-google,.edit-event,.edit-task,.toggle-task');if(!b)return;if(b.classList.contains('edit-google'))openEvent(b.dataset.id,true);if(b.classList.contains('edit-event'))openEvent(b.dataset.id);if(b.classList.contains('edit-task'))openTask(b.dataset.id);if(b.classList.contains('toggle-task')){let t=db.tasks.find(x=>x.id===b.dataset.id);if(t){try{await commitReminders(db.tasks.map(t=>t.id===b.dataset.id?{...t,done:b.checked}:t),db.notes);}catch(err){b.checked=t.done;alert(err.message);}}}});function downloadPlannerBackup(reminders,filename){
- const blob=new Blob([JSON.stringify({...db,...reminders,version:2,exportedAt:new Date().toISOString(),clientId:''},null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({...db,...reminders,version:3,exportedAt:new Date().toISOString(),clientId:''},null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 $('export').onclick=()=>{
@@ -353,10 +388,17 @@ function validateBackup(x){
  if(v.source==='google'||!time(v.start)||!time(v.end)||v.end<=v.start||(v.location!=null&&typeof v.location!=='string'))fail();
  return {...base,start:v.start,end:v.end,location:v.location||''};
  });};
- const notes={};for(const [k,v] of Object.entries(x.notes)){if(!date(k)||typeof v!=='string')fail();notes[k]=v;}
+ const notes={},noteIds=new Set();let count=0;
+ for(const [k,v] of Object.entries(x.notes)){
+  if(!date(k))fail();
+  const entries=typeof v==='string'?(v?[{id:'legacy-'+k,text:v}]:[]):v;
+  if(!Array.isArray(entries))fail();
+  notes[k]=entries.map(n=>{if(++count>3000||!obj(n)||typeof n.id!=='string'||n.id.length>100||!/^[-a-zA-Z0-9]+$/.test(n.id)||noteIds.has(n.id)||typeof n.text!=='string'||!n.text||n.text.length>16000)fail();noteIds.add(n.id);return {id:n.id,text:n.text};});
+  if(!notes[k].length)delete notes[k];
+ }
  return {events:records(x.events,false),tasks:records(x.tasks,true),notes,clientId:''};
 }
-$('importButton').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(sharedActive||joinedReminders)throw Error('Importing over synced data is not available. The synced list was not changed.');let x=JSON.parse(await f.text());const validated=validateBackup(x);if(!confirm('Replace your current local planner data with this backup?'))return;localStorage.setItem('dailyPlannerV1',JSON.stringify(validated));db=validated;deviceReminders={tasks:db.tasks,notes:db.notes};showNote();render();alert('Backup imported')}catch(err){alert('Import failed: '+err.message)}e.target.value=''};
+$('importButton').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(sharedActive||joinedReminders)throw Error('Importing over synced data is not available. The synced list was not changed.');let x=JSON.parse(await f.text());const validated=validateBackup(x);if(!confirm('Replace your current local planner data with this backup?'))return;localStorage.setItem('dailyPlannerV2',JSON.stringify(validated));db=validated;deviceReminders={tasks:db.tasks,notes:db.notes};selectedNoteId='';newNoteMode=false;showNote();render();alert('Backup imported')}catch(err){alert('Import failed: '+err.message)}e.target.value=''};
 
 $('clientId').closest('.panel').querySelector('.hint').textContent='Version 3.1.1 Preview uses secure server-side Google OAuth. Configure Google credentials in Netlify environment variables; no Client ID is needed in this browser.';
 

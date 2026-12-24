@@ -17,7 +17,7 @@ test('2.1 backups retain existing notes, appointments and task details',()=>{
  const result=validateBackup({events:[appointment],tasks:[base],notes:note});
  const parsed=JSON.parse(JSON.stringify(result));
  assert.deepEqual(parsed.events,[appointment]);
- assert.deepEqual(parsed.notes,note);
+ assert.deepEqual(parsed.notes,{'2026-12-19':[{id:'legacy-2026-12-19',text:'Existing daily note'}]});
  assert.deepEqual(parsed.tasks,[{...base,startDate:base.date}]);
  assert.equal(reminderStart(base),base.date);
 });
@@ -38,8 +38,24 @@ test('2.2 backup preserves date ranges and rejects a reversed or invalid range',
 });
 
 test('saved-note picker lists the newest nonblank note dates, independent of today',()=>{
- const index=source.slice(source.indexOf('function savedNoteDays'),source.indexOf('function showSavedNoteDays'));
+ const index=source.slice(source.indexOf('function normalizeNotes'),source.indexOf('function showSavedNoteDays'));
  vm.runInContext(index,context);
- const result=context.savedNoteDays({'2026-12-01':'First','2026-12-18':'Windows test','2026-12-19':'   ','2026-02-30':'Invalid'});
+ const result=context.savedNoteDays(context.normalizeNotes({'2026-12-01':'First','2026-12-18':'Windows test','2026-02-30':'Invalid'}));
  assert.deepEqual(Array.from(result),['2026-12-18','2026-12-01']);
+});
+
+test('multiple note IDs keep separate same-date notes and legacy backup text',()=>{
+ const day='2026-12-19';
+ const initial=context.normalizeNotes(note);
+ const added=context.updatedNotes(initial,day,'second-id','Another note');
+ assert.deepEqual(JSON.parse(JSON.stringify(added)),{[day]:[{id:'legacy-'+day,text:'Existing daily note'},{id:'second-id',text:'Another note'}]});
+ assert.equal(context.countDatedNotes(added),2);
+ const edited=context.updatedNotes(added,day,'second-id','Edited second note');
+ assert.equal(context.noteText(edited,day,'legacy-'+day),'Existing daily note');
+ assert.equal(context.noteText(edited,day,'second-id'),'Edited second note');
+ const restored=validateBackup({events:[appointment],tasks:[base],notes:edited,version:3});
+ assert.deepEqual(JSON.parse(JSON.stringify(restored.notes)),JSON.parse(JSON.stringify(edited)));
+ const deleted=context.updatedNotes(edited,day,'second-id','');
+ assert.equal(context.countDatedNotes(deleted),1);
+ assert.equal(context.noteText(deleted,day,'legacy-'+day),'Existing daily note');
 });

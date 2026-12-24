@@ -4,7 +4,8 @@ const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>='0001-01-01'&&Number.isFinite(Date.parse(v+'T00:00Z'))&&new Date(v+'T00:00Z').toISOString().slice(0,10)===v;
 const short=(x,max)=>typeof x==='string'&&x.length<=max;
 function validate(input){
- if(!obj(input)||Object.keys(input).sort().join(',')!=='notes,tasks'||!Array.isArray(input.tasks)||!obj(input.notes)||input.tasks.length>3000||Object.keys(input.notes).length>3000)throw Error('Invalid reminders.');
+ const version2=input?.schema===2;
+ if(!obj(input)||Object.keys(input).sort().join(',')!==(version2?'notes,schema,tasks':'notes,tasks')||!Array.isArray(input.tasks)||!obj(input.notes)||input.tasks.length>3000||Object.keys(input.notes).length>3000)throw Error('Invalid reminders.');
  const ids=new Set();
  const tasks=input.tasks.map(t=>{
   if(!obj(t)||!short(t.id,100)||!t.id||ids.has(t.id)||!short(t.title,150)||!t.title.trim()||!day(t.date)||!day(t.startDate)||t.startDate>t.date||
@@ -12,12 +13,27 @@ function validate(input){
   ids.add(t.id);
   const {id,title,date,startDate,category,priority,details,done}=t;return {id,title,date,startDate,category,priority,details,done};
  });
- const notes={};
+ const notes={},noteIds=new Set();let noteCount=0;
  for(const [k,v] of Object.entries(input.notes)){
-  if(!day(k)||!short(v,16000))throw Error('A dated note is invalid or too long.');
-  if(v)notes[k]=v;
+  if(!day(k))throw Error('A dated note is invalid.');
+  if(!version2){
+   if(!short(v,16000))throw Error('A dated note is invalid or too long.');
+   if(v)notes[k]=v;
+   continue;
+  }
+  if(!Array.isArray(v))throw Error('Invalid note entries.');
+  const entries=v.map(n=>{
+   if(++noteCount>3000||!obj(n)||Object.keys(n).sort().join(',')!=='id,text'||!short(n.id,100)||!/^[-a-zA-Z0-9]+$/.test(n.id)||noteIds.has(n.id)||!short(n.text,16000)||!n.text)throw Error('Invalid note entry.');
+   noteIds.add(n.id);return {id:n.id,text:n.text};
+  });
+  if(entries.length)notes[k]=entries;
  }
- return {tasks,notes};
+ return version2?{schema:2,tasks,notes}:{tasks,notes};
+}
+function upgrade(data){
+ const checked=validate(data);
+ if(checked.schema===2)return checked;
+ return validate({schema:2,tasks:checked.tasks,notes:Object.fromEntries(Object.entries(checked.notes).map(([day,text])=>[day,[{id:'legacy-'+day,text}]]))});
 }
 function deploymentScope(config,env,rawUrl){
  const origin=new URL(env.GOOGLE_REDIRECT_URI).origin;
@@ -47,12 +63,15 @@ function createHandler(shared=s,config=process.env,openStore=getRemindersStore){
    const saved=await (await shared.store()).get(key,{type:'json',consistency:'strong'});
    if(!saved?.refresh)return shared.json(401,{error:'Reconnect your Google Calendar account to use reminder sync.'});
    const store=await openStore(scope);
+   const headers=Object.fromEntries(Object.entries(event.headers??{}).map(([k,v])=>[k.toLowerCase(),v]));
+   const version2=headers['x-planner-notes-schema']==='2';
+   const oldClient=()=>shared.json(409,{error:'A newer planner has saved multiple-note data. Reopen the latest planner before editing reminders.'});
    if(method==='GET'){
     const row=await store.getWithMetadata(key,{type:'json',consistency:'strong'});
     if(row?.data&&!tag(row.etag))return shared.json(503,{error:'Could not confirm the reminder sync version.'});
-    return row?.data?shared.json(200,{version:row.etag,data:validate(row.data)}):shared.json(200,{version:null,data:null});
+    if(!version2&&row?.data?.schema===2)return oldClient();
+    return row?.data?shared.json(200,{version:row.etag,data:version2?upgrade(row.data):validate(row.data)}):shared.json(200,{version:null,data:null});
    }
-   const headers=Object.fromEntries(Object.entries(event.headers??{}).map(([k,v])=>[k.toLowerCase(),v]));
    if(headers.origin!==new URL(env.GOOGLE_REDIRECT_URI).origin||headers['sec-fetch-site']==='cross-site')
     return shared.json(403,{error:'Open the planner directly to save reminders.'});
    if(headers['content-type']?.split(';')[0]!=='application/json')return shared.json(415,{error:'JSON required.'});
@@ -62,7 +81,14 @@ function createHandler(shared=s,config=process.env,openStore=getRemindersStore){
     const payload=JSON.parse(event.body);version=payload.version;
     if(version!==null&&!tag(version))throw Error('The sync version is invalid.');
     data=validate(payload.data);
+    if((data.schema===2)!==version2)throw Error('Invalid note schema.');
    }catch(error){return shared.json(400,{error:'Check the reminder details and try again.'});}
+   // A legacy tab cannot write over an upgraded row, even if it knows the latest ETag.
+   // The conditional set also prevents a race between this check and a concurrent upgrade.
+   if(!version2){
+    const current=await store.getWithMetadata(key,{type:'json',consistency:'strong'});
+    if(current?.data?.schema===2)return oldClient();
+   }
    const result=await store.set(key,JSON.stringify(data),version===null?{onlyIfNew:true}:{onlyIfMatch:version});
    if(result.modified===false)return shared.json(409,{error:'Another device saved changes first. Refresh before trying again.'});
    if(result.modified!==true||!tag(result.etag))return shared.json(503,{error:'Save could not be confirmed. Refresh before trying again.'});

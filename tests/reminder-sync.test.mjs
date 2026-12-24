@@ -23,7 +23,7 @@ function service({origin=url}={}){
    buckets[scope].set(key,{etag,data:JSON.parse(value)});return {modified:true,etag};
   }
  }));
- return {buckets,call:(method='GET',input,opts={})=>handler({httpMethod:method,rawUrl:(opts.url||origin)+'/.netlify/functions/reminders-sync',headers:{cookie:opts.cookie===false?'':opts.cookie||email,origin:opts.origin||origin,'content-type':'application/json'},body:input===undefined?'':JSON.stringify(input)})};
+ return {buckets,call:(method='GET',input,opts={})=>handler({httpMethod:method,rawUrl:(opts.url||origin)+'/.netlify/functions/reminders-sync',headers:{cookie:opts.cookie===false?'':opts.cookie||email,origin:opts.origin||origin,'content-type':'application/json',...(opts.schema2?{'x-planner-notes-schema':'2'}:{})},body:input===undefined?'':JSON.stringify(input)})};
 }
 
 test('desktop, iPad and tablet see the same data; stale writes cannot overwrite',async()=>{
@@ -56,4 +56,30 @@ test('validation rejects bad dates and avoids storing non-reminder data',()=>{
  assert.throws(()=>validate({...data,tasks:[{...data.tasks[0],startDate:'2027-02-30'}]}));
  assert.throws(()=>validate({...data,notes:JSON.parse('{"__proto__":"wrong"}')}));
  assert.throws(()=>validate({...data,tasks:[data.tasks[0],data.tasks[0]]}));
+});
+
+test('schema 2 migrates legacy notes without loss, permits multiple notes per day, blocks all stale clients',async()=>{
+ const store=service();
+ const saved=await store.call('PUT',{version:null,data});
+ assert.equal(saved.statusCode,200);
+ const day='2026-12-30';
+ const initial=await store.call('GET',undefined,{schema2:true});
+ assert.deepEqual(initial.body.data,{schema:2,tasks:data.tasks,notes:{[day]:[{id:'legacy-'+day,text:'Test note'}]}});
+ const updated={...initial.body.data,notes:{[day]:[...initial.body.data.notes[day],{id:'another-note',text:'Distinct note'}]}};
+ const next=await store.call('PUT',{version:initial.body.version,data:updated},{schema2:true});
+ assert.equal(next.statusCode,200);
+ assert.deepEqual((await store.call('GET',undefined,{schema2:true})).body.data,updated);
+ assert.equal((await store.call()).statusCode,409);
+ assert.equal((await store.call('PUT',{version:saved.body.version,data})).statusCode,409);
+ assert.equal((await store.call('PUT',{version:next.body.version,data})).statusCode,409);
+ assert.deepEqual((await store.call('GET',undefined,{schema2:true})).body.data,updated);
+ const cleared=await store.call('PUT',{version:next.body.version,data:{...updated,notes:{}}},{schema2:true});
+ assert.equal(cleared.statusCode,200);
+ assert.equal((await store.call()).statusCode,409);
+});
+test('new notes reject duplicate ids and legacy-shaped writes on upgraded clients',async()=>{
+ const row={schema:2,tasks:data.tasks,notes:{'2026-12-30':[{id:'a',text:'x'}],'2026-12-31':[{id:'a',text:'y'}]}};
+ assert.throws(()=>validate(row));
+ const store=service();
+ assert.equal((await store.call('PUT',{version:null,data},{schema2:true})).statusCode,400);
 });
