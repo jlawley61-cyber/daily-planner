@@ -13,10 +13,10 @@ test('large Scribble mode keeps existing note date, text and textarea',()=>{
  vm.runInContext('toggleLargeScribble(false)',context);assert(!classes.has('scribble-large'));assert.equal(fields.noteEditor.value,'Original draft');assert.equal(fields.noteDate.value,'2026-12-23');
  fields.noteDate.value='';vm.runInContext('toggleLargeScribble()',context);assert(!classes.has('scribble-large'));
 });
-test('native text field keeps existing note input and save handlers; prevents refresh during editing',()=>{
+test('native text field keeps existing note input and save handlers; prevents automatic refresh during editing',()=>{
  assert.match(source,/<textarea[^>]*id="noteEditor"[^>]*maxlength="16000"/);
  assert.match(source,/\$\('noteEditor'\)\.oninput=/);
  assert.match(source,/\$\('saveSyncedNote'\)\.onclick=async/);
- assert.match(source,/if\(syncBusy\|\|noteDirty\|\|document\.activeElement===\$\('noteEditor'\)/);
- assert.match(source,/if\(document\.querySelector\('dialog\[open\]'\)\|\|noteDirty\|\|document\.activeElement===\$\('noteEditor'\)/);
+ assert.match(source,/if\(syncBusy\|\|\(!manual&&\(noteDirty\|\|document\.activeElement===\$\('noteEditor'\)/);
+ assert.match(source,/if\(document\.querySelector\('dialog\[open\]'\)\|\|\(!manual&&\(noteDirty\|\|document\.activeElement===\$\('noteEditor'\)/);
 });
