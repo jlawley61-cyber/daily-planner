@@ -94,10 +94,16 @@ exports.handler = async (event) => {
     } while (page);
 
     const events = [];
+    const seenEventIds = new Set();
+    const seenHolidays = new Set();
 
-    for (const c of calendars.filter(
-      x => x.selected !== false
-    )) {
+    // CalendarList.selected is optional and defaults false. Match what Google
+    // Calendar actually displays instead of treating omitted values as enabled.
+    const visibleCalendars = calendars.filter(
+      c => c.selected === true && !c.hidden && !c.deleted
+    );
+
+    for (const c of visibleCalendars) {
       let page;
 
       do {
@@ -150,6 +156,31 @@ exports.handler = async (event) => {
             e.start.dateTime || e.start.date;
 
           if (!raw) continue;
+
+          // Ignore repeated exact event IDs from a paginated calendar list.
+          // Distinct events on a personal/work calendar remain separate.
+          const eventKey = JSON.stringify([c.id, e.id]);
+          if (e.id && seenEventIds.has(eventKey)) continue;
+          if (e.id) seenEventIds.add(eventKey);
+
+          // Google's public holiday feeds can overlap (for example, an all-
+          // holidays feed and an official-holidays feed). Deduplicate only their
+          // identical all-day holiday appearances, never personal/work entries.
+          const isHolidayFeed =
+            typeof c.id === 'string' &&
+            /#holiday@group\.v\.calendar\.google\.com$/i.test(c.id) &&
+            ['reader', 'freeBusyReader'].includes(c.accessRole) && !c.primary;
+          if (isHolidayFeed && e.start.date && e.end?.date &&
+              !e.start.dateTime && !e.end.dateTime &&
+              typeof e.summary === 'string' && e.summary.trim()) {
+            const holidayKey = JSON.stringify([
+              e.summary.trim().replace(/\s+/g, ' ').toLowerCase(),
+              e.start.date,
+              e.end.date
+            ]);
+            if (seenHolidays.has(holidayKey)) continue;
+            seenHolidays.add(holidayKey);
+          }
 
           const date =
             e.start.date || dateOf(raw);
@@ -212,7 +243,7 @@ exports.handler = async (event) => {
 
     return s.json(200, {
       events,
-      calendarCount: calendars.length,
+      calendarCount: visibleCalendars.length,
       refreshedAt: new Date().toISOString()
     }, {
       'Cache-Control': 'no-store'
