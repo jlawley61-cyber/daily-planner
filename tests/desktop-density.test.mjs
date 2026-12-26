@@ -34,7 +34,7 @@ test('Windows desktop with a touch screen remains compact; narrow windows restor
  assert.deepEqual(writes,[]);
 });
 test('Layout changes are gated to desktop compact mode and leave large Scribble unscaled',()=>{
- const block=html.slice(html.indexOf('/* A smaller desktop layout;'),html.indexOf('</style></head><body>'));
+ const block=html.slice(html.indexOf('/* A smaller desktop layout;'),html.indexOf('/* Keep all weeks visible'));
  assert.match(block,/@media screen and \(min-width:851px\) and \(hover:hover\) and \(pointer:fine\)/);
  assert.match(block,/\.shell\{grid-template-columns:205px minmax\(0,1fr\)\}/);
  assert.match(block,/\.day\{min-height:94px;padding:6px\}/);
